@@ -1,1041 +1,878 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>도형 증명 실험실 — 중2 기하 인터랙티브 증명</title>
-<script src="https://cdn.tailwindcss.com"></script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>도수분포표 측정 테스트</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Noto Sans KR & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@600;700;800&family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 
-<!-- KaTeX 수식 렌더링 라이브러리 -->
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
-<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
-<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+  <style>
+    /* 기본 폰트 및 모바일 터치 최적화 */
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
 
-<style>
-  :root{
-    --bg: #EEF3FB;
-    --grid-line: rgba(37,99,169,0.10);
-    --grid-line-strong: rgba(37,99,169,0.18);
-    --paper: #FFFFFF;
-    --paper-edge: #D7E3F5;
-    --ink: #16213E;
-    --ink-soft: #4B5A79;
-    --ink-faint: #8996B3;
-    --teal: #0EA5A4;
-    --teal-dark: #0A7A79;
-    --amber: #F5A524;
-    --coral: #F0546A;
-    --violet: #7C6FF0;
-    --blue: #3B82F6;
-    --orange: #FB923C;
-  }
-  *{box-sizing:border-box;}
-  html,body{height:100%;}
-  body{
-    background-color: var(--bg);
-    background-image:
-      linear-gradient(var(--grid-line) 1px, transparent 1px),
-      linear-gradient(90deg, var(--grid-line) 1px, transparent 1px),
-      linear-gradient(var(--grid-line-strong) 1px, transparent 1px),
-      linear-gradient(90deg, var(--grid-line-strong) 1px, transparent 1px);
-    background-size: 16px 16px, 16px 16px, 80px 80px, 80px 80px;
-    color: var(--ink);
-    font-family: 'Inter', sans-serif;
-  }
-  .font-display{ font-family:'Space Grotesk', sans-serif; }
-  .font-mono{ font-family:'JetBrains Mono', monospace; }
+    html, body {
+      font-family: 'Noto Sans KR', 'Inter', sans-serif;
+      overscroll-behavior: none;
+      touch-action: manipulation;
+      background-color: #f1f5f9;
+      color: #0f172a;
+    }
 
-  .paper{
-    background: var(--paper);
-    border: 1px solid var(--paper-edge);
-    box-shadow: 0 1px 2px rgba(22,33,62,0.04), 0 8px 24px -12px rgba(22,33,62,0.12);
-    border-radius: 14px;
-  }
+    /* 숫자 표시용 고정폭 폰트 */
+    .num-font {
+      font-family: 'Inter', 'Noto Sans KR', sans-serif;
+      font-variant-numeric: tabular-nums;
+    }
 
-  .dim-badge{
-    display:inline-flex; align-items:center; justify-content:center;
-    width: 32px; height: 32px; border-radius: 999px;
-    border: 1.5px dashed var(--teal); color: var(--teal-dark);
-    font-family:'JetBrains Mono', monospace; font-weight:600; font-size: 13px;
-    flex-shrink:0; background: #F0FBFA;
-  }
-  .dim-badge.done{ border-style: solid; background: var(--teal); color:white; }
-  .dim-badge.active{ box-shadow: 0 0 0 4px rgba(14,165,164,0.15); }
+    /* 선택 및 롱프레스 메뉴 방지 */
+    .no-select {
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
 
-  .tab-btn{
-    display:flex; align-items:center; gap:8px; padding: 9px 13px;
-    border-radius: 10px; font-size: 13px; font-weight: 600;
-    color: var(--ink-soft); border: 1px solid transparent;
-    transition: all .15s ease; white-space: nowrap;
-  }
-  .tab-btn:hover{ background: rgba(59,130,246,0.06); }
-  .tab-btn.active{
-    background: var(--ink); color: white;
-    box-shadow: 0 4px 10px -4px rgba(22,33,62,0.4);
-  }
+    /* 원그리기 캔버스 터치 스크롤 완전 차단 */
+    #circleCanvas {
+      touch-action: none;
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
 
-  .proof-line{
-    border-left: 3px solid var(--paper-edge);
-    padding: 10px 14px; opacity: 0.45; transition: all .25s ease;
-  }
-  .proof-line.active{
-    border-left-color: var(--teal); background: #F0FBFA;
-    opacity: 1; border-radius: 0 8px 8px 0;
-  }
+    /* 터치 영역 물결 애니메이션 */
+    @keyframes rippleAnim {
+      0% {
+        transform: translate(-50%, -50%) scale(0);
+        opacity: 0.55;
+      }
+      100% {
+        transform: translate(-50%, -50%) scale(2.8);
+        opacity: 0;
+      }
+    }
 
-  .quiz-btn{
-    padding: 9px 15px; border-radius: 10px;
-    border: 1.5px solid var(--paper-edge);
-    font-family:'JetBrains Mono', monospace; font-weight:600;
-    font-size: 13px; color: var(--ink); background: white;
-    transition: all .12s ease;
-  }
-  .quiz-btn:hover{ border-color: var(--teal); background: #F0FBFA; }
-  .quiz-btn.correct{ border-color: var(--teal); background: var(--teal); color:white; }
-  .quiz-btn.wrong{ border-color: var(--coral); background: #FDECEE; color: var(--coral); }
-  .quiz-btn:disabled{ pointer-events:none; }
+    .ripple {
+      position: absolute;
+      width: 90px;
+      height: 90px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.7);
+      pointer-events: none;
+      animation: rippleAnim 0.45s ease-out forwards;
+    }
 
-  @keyframes shakeX{
-    10%,90%{ transform: translateX(-2px); }
-    20%,80%{ transform: translateX(4px); }
-    30%,50%,70%{ transform: translateX(-6px); }
-    40%,60%{ transform: translateX(6px); }
-  }
-  .shake{ animation: shakeX .45s cubic-bezier(.36,.07,.19,.97) both; }
+    /* 버튼 눌림 효과 */
+    .tap-scale:active {
+      transform: scale(0.97);
+    }
 
-  @keyframes popIn{
-    0%{ opacity:0; transform: scale(.92); }
-    100%{ opacity:1; transform: scale(1); }
-  }
-  .pop-in{ animation: popIn .25s ease-out both; }
+    /* 토스트 메시지 애니메이션 */
+    @keyframes fadeSlideUp {
+      0% { opacity: 0; transform: translate(-50%, 12px); }
+      15% { opacity: 1; transform: translate(-50%, 0); }
+      85% { opacity: 1; transform: translate(-50%, 0); }
+      100% { opacity: 0; transform: translate(-50%, 12px); }
+    }
 
-  @keyframes pulseGlow{
-    0%,100%{ filter: drop-shadow(0 0 0px currentColor); }
-    50%{ filter: drop-shadow(0 0 6px currentColor); }
-  }
-  .pulse-glow{ animation: pulseGlow 1.5s ease-in-out infinite; }
-
-  svg text{ font-family:'JetBrains Mono', monospace; user-select:none; }
-  .grabbable{ cursor: grab; }
-  .grabbable:active{ cursor: grabbing; }
-  .clickable-target{ cursor: pointer; transition: transform .15s ease; }
-  .clickable-target:hover{ transform: scale(1.15); }
-
-  .focus-ring:focus-visible{ outline: 3px solid var(--blue); outline-offset: 2px; }
-</style>
+    .toast-show {
+      animation: fadeSlideUp 2.2s ease-in-out forwards;
+    }
+  </style>
 </head>
-<body class="min-h-screen pb-10">
+<body class="min-h-screen flex flex-col justify-between antialiased">
 
-  <!-- 좌측 주제 선택 드로어 (모바일/터치 환경 우수 지원) -->
-  <div id="drawerOverlay" class="fixed inset-0 bg-black/40 z-40 hidden opacity-0 transition-opacity duration-200"></div>
-  <aside id="topicDrawer" class="fixed top-0 left-0 bottom-0 w-72 max-w-[80vw] bg-white z-50 shadow-2xl transform -translate-x-full transition-transform duration-300 ease-in-out flex flex-col p-5 border-r border-[var(--paper-edge)]">
-    <div class="flex items-center justify-between pb-4 border-b border-[var(--paper-edge)] mb-4">
-      <div class="flex items-center gap-2.5">
-        <div class="w-9 h-9 rounded-xl bg-[var(--ink)] text-white flex items-center justify-center flex-shrink-0">
-          <i data-lucide="compass" class="w-5 h-5"></i>
-        </div>
-        <div>
-          <h2 class="font-display font-700 text-[15px]">증명 주제 선택</h2>
-          <p class="text-[11px] text-[var(--ink-faint)] font-mono">중2 기하 · 삼각형의 합동</p>
-        </div>
-      </div>
-      <button id="closeDrawerBtn" class="p-1.5 rounded-lg text-[var(--ink-soft)] hover:bg-slate-100 focus-ring" title="닫기">
-        <i data-lucide="x" class="w-5 h-5"></i>
-      </button>
-    </div>
-    <nav id="drawerNav" class="flex flex-col gap-2 flex-1 overflow-y-auto"></nav>
-    <div class="pt-4 border-t border-[var(--paper-edge)] text-[11px] text-[var(--ink-faint)] font-mono text-center">
-      도형 증명 실험실 · 터치 반응형
-    </div>
-  </aside>
-
-  <header class="sticky top-0 z-30 backdrop-blur bg-[#EEF3FBee] border-b border-[var(--paper-edge)]">
-    <div class="max-w-7xl mx-auto px-4 md:px-6 py-3 flex items-center gap-3 flex-wrap">
-      <button id="topicMenuBtn" class="flex items-center gap-2.5 hover:opacity-80 transition-opacity focus-ring rounded-xl p-1 -ml-1 text-left" title="증명 주제 선택 (나침반 클릭)">
-        <div class="w-9 h-9 rounded-xl bg-[var(--ink)] text-white flex items-center justify-center flex-shrink-0 shadow-sm relative">
-          <i data-lucide="compass" class="w-5 h-5"></i>
-          <span class="absolute -top-1 -right-1 w-3 h-3 bg-[var(--teal)] rounded-full border-2 border-white"></span>
-        </div>
-        <div class="leading-tight">
-          <div class="flex items-center gap-1">
-            <h1 class="font-display font-700 text-[15px] tracking-tight">도형 증명 실험실</h1>
-            <i data-lucide="chevron-down" class="w-4 h-4 text-[var(--ink-soft)]"></i>
+  <!-- 상단 헤더 & 탭 네비게이션 -->
+  <header class="sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
+    <div class="max-w-md mx-auto px-4 pt-3 pb-2">
+      <div class="flex items-center justify-between mb-2.5">
+        <div class="flex items-center gap-2">
+          <span class="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-indigo-600 text-white text-sm font-bold shadow-sm">📊</span>
+          <div>
+            <h1 class="text-base font-extrabold tracking-tight text-slate-900 leading-tight">도수분포표 측정실</h1>
+            <p class="text-[11px] font-medium text-slate-500 leading-tight">중1 수학 · 광고 없는 스마트폰 테스트</p>
           </div>
-          <p class="text-[11px] text-[var(--teal-dark)] font-mono font-600" id="currentTopicLabel">이등변삼각형의 성질</p>
         </div>
-      </button>
-      <nav id="tabNav" class="hidden md:flex items-center gap-1.5 overflow-x-auto flex-1 min-w-0"></nav>
-      <div class="flex items-center gap-2 ml-auto">
-        <button id="prevStepBtn" class="tab-btn border border-[var(--paper-edge)] bg-white focus-ring text-[12px] py-2 px-3" title="이전 단계로 돌아가기">
-          <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
-          <span>이전 단계</span>
-        </button>
-        <button id="resetBtn" class="tab-btn border border-[var(--paper-edge)] bg-white focus-ring text-[12px] py-2 px-3" title="이 탭을 처음부터 다시 보기">
-          <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
-          <span>처음부터</span>
-        </button>
+        <span class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-100">정수 기록</span>
       </div>
+
+      <!-- 3가지 테스트 전환 탭 -->
+      <nav class="grid grid-cols-3 gap-1.5 bg-slate-100 p-1 rounded-2xl no-select" role="tablist">
+        <button id="tab-reaction" onclick="switchTab('reaction')" role="tab" aria-selected="true"
+          class="tab-btn py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold transition-all bg-white text-indigo-600 shadow-sm">
+          ⚡ 반응속도
+        </button>
+        <button id="tab-circle" onclick="switchTab('circle')" role="tab" aria-selected="false"
+          class="tab-btn py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold transition-all text-slate-600 hover:text-slate-900">
+          ⭕ 원그리기
+        </button>
+        <button id="tab-click" onclick="switchTab('click')" role="tab" aria-selected="false"
+          class="tab-btn py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold transition-all text-slate-600 hover:text-slate-900">
+          👆 10초 터치
+        </button>
+      </nav>
     </div>
   </header>
 
-  <main class="max-w-7xl mx-auto px-4 md:px-6 pt-5">
-    <div class="paper px-4 md:px-5 py-3.5 mb-4 flex items-start gap-3.5">
-      <div id="stepBadge" class="dim-badge active mt-0.5">1</div>
-      <div class="flex-1 min-w-0">
-        <p id="instructionText" class="font-display font-600 text-[15px] md:text-[16px] leading-snug"></p>
-        <p id="instructionSub" class="text-[13px] text-[var(--ink-soft)] mt-1"></p>
-      </div>
-      <button id="hintBtn" class="tab-btn border border-[var(--paper-edge)] bg-white flex-shrink-0 focus-ring py-2 px-3">
-        <i data-lucide="lightbulb" class="w-4 h-4"></i>
-        <span class="hidden sm:inline">힌트</span>
-      </button>
-    </div>
+  <!-- 메인 콘텐츠 영역 -->
+  <main class="flex-1 w-full max-w-md mx-auto px-4 py-4 flex flex-col gap-4">
 
-    <div id="hintPanel" class="rounded-xl px-4 py-3 mb-4 text-[13px] leading-relaxed hidden bg-[#FFF7E8] border border-[#F0DBA6] text-[#B9790E]"></div>
-
-    <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,1.35fr)_minmax(300px,1fr)] gap-4">
-      <div class="paper p-3 md:p-4 flex items-center justify-center relative">
-        <svg id="canvas" viewBox="0 0 640 460" class="w-full h-auto touch-none select-none" style="max-height: 72vh;"></svg>
-      </div>
-
-      <div class="paper p-4 md:p-5 flex flex-col min-h-[320px]">
-        <div class="flex items-center gap-2 mb-3 text-[var(--ink-faint)]">
-          <i data-lucide="scroll-text" class="w-4 h-4"></i>
-          <h2 class="font-display font-600 text-[13px] tracking-wide uppercase">증명 노트</h2>
+    <!-- ================= 1. 반응속도 테스트 ================= -->
+    <section id="panel-reaction" class="flex flex-col gap-3">
+      <div class="bg-white rounded-3xl p-4 shadow-sm border border-slate-200">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-base font-bold text-slate-900">1. 반응속도 테스트</h2>
+          <span class="text-xs font-semibold text-slate-500">단위: ms (정수)</span>
         </div>
-        <div id="proofPanel" class="flex flex-col gap-2 flex-1"></div>
-        <div id="conclusionBox" class="hidden mt-3 rounded-xl border-2 border-[var(--teal)] bg-[#F0FBFA] px-4 py-3 pop-in">
-          <div class="flex items-center gap-2 text-[var(--teal-dark)] mb-1">
-            <i data-lucide="badge-check" class="w-4 h-4"></i>
-            <span class="font-display font-700 text-[12px] uppercase tracking-wide">증명 완료</span>
+
+        <!-- 대형 터치 영역 -->
+        <div id="reactionArea"
+          class="no-select w-full h-72 sm:h-80 rounded-2xl flex flex-col items-center justify-center text-center p-6 cursor-pointer transition-colors duration-100 shadow-inner bg-blue-600 text-white"
+          role="button" tabindex="0" aria-label="반응속도 테스트 영역">
+          <div id="reactionIcon" class="text-5xl mb-3">⚡</div>
+          <p id="reactionTitle" class="text-2xl font-extrabold tracking-tight mb-2">시작하기</p>
+          <p id="reactionSubtitle" class="text-sm font-medium text-blue-100 leading-relaxed">
+            화면을 터치하면 빨간색으로 바뀝니다.<br>초록색이 되는 순간 최대한 빨리 터치하세요!
+          </p>
+          <div id="reactionResultBox" class="hidden mt-3 flex items-baseline gap-1">
+            <span id="reactionScore" class="num-font text-6xl font-extrabold tracking-tight">0</span>
+            <span class="text-xl font-bold opacity-90">ms</span>
           </div>
-          <p id="conclusionText" class="font-mono text-[14px] text-[var(--ink)]"></p>
+        </div>
+
+        <!-- 하단 버튼 -->
+        <div class="mt-3 flex gap-2">
+          <button id="reactionRetryBtn" onclick="resetReaction()"
+            class="hidden flex-1 py-3.5 rounded-2xl bg-slate-900 text-white text-sm font-bold tap-scale transition-transform shadow-sm">
+            🔄 다시하기
+          </button>
+        </div>
+
+        <p class="mt-2.5 text-[11px] text-slate-500 text-center">
+          💡 1초 = 1000ms 입니다. 평균적으로 200~350ms 사이가 많이 나와요.
+        </p>
+      </div>
+    </section>
+
+    <!-- ================= 2. 원그리기 테스트 ================= -->
+    <section id="panel-circle" class="hidden flex flex-col gap-3">
+      <div class="bg-white rounded-3xl p-4 shadow-sm border border-slate-200">
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="text-base font-bold text-slate-900">2. 원그리기 테스트</h2>
+          <span class="text-xs font-semibold text-slate-500">단위: 점 (0~100)</span>
+        </div>
+
+        <!-- 안내 및 점수 표시 바 -->
+        <div id="circleStatusBar" class="mb-3 rounded-2xl bg-slate-50 border border-slate-200 px-4 py-3 flex items-center justify-between">
+          <div class="pr-2">
+            <p id="circleMessage" class="text-sm font-bold text-slate-800">아래 네모 안에 원을 한 번에 그리세요!</p>
+            <p id="circleSubMessage" class="text-xs text-slate-500 mt-0.5">손가락을 떼지 않고 크게 그릴수록 정확해요.</p>
+          </div>
+          <div id="circleScoreBadge" class="hidden shrink-0 text-right">
+            <div class="flex items-baseline justify-end gap-0.5">
+              <span id="circleScore" class="num-font text-3xl font-extrabold text-indigo-600">0</span>
+              <span class="text-sm font-bold text-slate-600">점</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 정사각형 터치 캔버스 래퍼 -->
+        <div id="canvasWrapper" class="no-select relative w-full aspect-square rounded-2xl bg-slate-50 border-2 border-dashed border-slate-300 overflow-hidden shadow-inner">
+          <canvas id="circleCanvas"></canvas>
+          <div id="circleGuideText" class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-slate-400">
+            <span class="text-4xl mb-1 opacity-60">◯</span>
+            <span class="text-xs font-semibold">여기에 원을 그려보세요</span>
+          </div>
+        </div>
+
+        <!-- 버튼 영역 -->
+        <div class="mt-3 flex gap-2">
+          <button onclick="resetCircle()"
+            class="flex-1 py-3.5 rounded-2xl bg-slate-900 text-white text-sm font-bold tap-scale transition-transform shadow-sm">
+            🔄 지우고 다시 그리기
+          </button>
+        </div>
+
+        <p class="mt-2.5 text-[11px] text-slate-500 text-center">
+          💡 점선으로 표시된 <b>이상적인 원</b>과 가까울수록 높은 점수가 나와요!
+        </p>
+      </div>
+    </section>
+
+    <!-- ================= 3. 10초 터치 횟수 테스트 ================= -->
+    <section id="panel-click" class="hidden flex flex-col gap-3">
+      <div class="bg-white rounded-3xl p-4 shadow-sm border border-slate-200">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-base font-bold text-slate-900">3. 10초 터치 횟수 테스트</h2>
+          <span class="text-xs font-semibold text-slate-500">단위: 회 (정수)</span>
+        </div>
+
+        <!-- 남은 시간 & 현재 횟수 카드 -->
+        <div class="grid grid-cols-2 gap-2.5 mb-3 no-select">
+          <div class="rounded-2xl bg-amber-50 border border-amber-200 px-3 py-2.5 text-center">
+            <p class="text-[11px] font-bold text-amber-700 mb-0.5">남은 시간</p>
+            <p class="num-font text-3xl font-extrabold text-amber-600"><span id="clickTimeLeft">10</span><span class="text-base ml-0.5">초</span></p>
+          </div>
+          <div class="rounded-2xl bg-emerald-50 border border-emerald-200 px-3 py-2.5 text-center">
+            <p class="text-[11px] font-bold text-emerald-700 mb-0.5">터치 횟수</p>
+            <p class="num-font text-3xl font-extrabold text-emerald-600"><span id="clickCount">0</span><span class="text-base ml-0.5">회</span></p>
+          </div>
+        </div>
+
+        <!-- 대형 터치 패드 -->
+        <div id="clickPad"
+          class="no-select relative overflow-hidden w-full h-64 sm:h-72 rounded-2xl bg-emerald-500 text-white flex flex-col items-center justify-center text-center p-6 cursor-pointer shadow-md transition-transform duration-75"
+          role="button" tabindex="0" aria-label="10초 터치 패드">
+          <div id="clickPadIcon" class="text-5xl mb-2 pointer-events-none">👆</div>
+          <p id="clickPadTitle" class="text-2xl font-extrabold tracking-tight pointer-events-none">터치하면 시작!</p>
+          <p id="clickPadSub" class="text-sm font-medium text-emerald-50 mt-1.5 pointer-events-none">
+            한 손가락으로 10초 동안 최대한 많이 누르세요.
+          </p>
+          <div id="clickFinalBox" class="hidden mt-2 flex items-baseline gap-1 pointer-events-none">
+            <span id="clickFinalScore" class="num-font text-6xl font-extrabold">0</span>
+            <span class="text-xl font-bold opacity-90">회</span>
+          </div>
+        </div>
+
+        <!-- 다시하기 버튼 -->
+        <div class="mt-3 flex gap-2">
+          <button id="clickRetryBtn" onclick="resetClickTest()"
+            class="flex-1 py-3.5 rounded-2xl bg-slate-900 text-white text-sm font-bold tap-scale transition-transform shadow-sm disabled:opacity-40 disabled:cursor-not-allowed">
+            🔄 다시하기
+          </button>
+        </div>
+
+        <p class="mt-2.5 text-[11px] text-slate-500 text-center">
+          💡 공정한 기록을 위해 여러 손가락 동시 터치는 1회로만 인정됩니다.
+        </p>
+      </div>
+    </section>
+
+    <!-- ================= 하단 공통: 내 기록 요약 카드 ================= -->
+    <section class="bg-white rounded-3xl p-4 shadow-sm border border-slate-200 mt-auto">
+      <div class="flex items-center justify-between mb-3">
+        <div class="flex items-center gap-1.5">
+          <span class="text-base">📋</span>
+          <h3 class="text-sm font-extrabold text-slate-900">내 기록 요약 (노션 입력용)</h3>
+        </div>
+        <button onclick="copySummary()"
+          class="px-3 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-bold tap-scale transition-transform shadow-sm">
+          복사하기
+        </button>
+      </div>
+
+      <div class="grid grid-cols-3 gap-2 text-center">
+        <div class="rounded-2xl bg-slate-50 border border-slate-200 py-2.5 px-1">
+          <p class="text-[11px] font-semibold text-slate-500 mb-0.5">⚡ 반응속도</p>
+          <p class="num-font text-lg font-extrabold text-slate-900">
+            <span id="sum-reaction">-</span>
+            <span class="text-[11px] font-semibold text-slate-500 ml-0.5">ms</span>
+          </p>
+        </div>
+        <div class="rounded-2xl bg-slate-50 border border-slate-200 py-2.5 px-1">
+          <p class="text-[11px] font-semibold text-slate-500 mb-0.5">⭕ 원그리기</p>
+          <p class="num-font text-lg font-extrabold text-slate-900">
+            <span id="sum-circle">-</span>
+            <span class="text-[11px] font-semibold text-slate-500 ml-0.5">점</span>
+          </p>
+        </div>
+        <div class="rounded-2xl bg-slate-50 border border-slate-200 py-2.5 px-1">
+          <p class="text-[11px] font-semibold text-slate-500 mb-0.5">👆 10초 터치</p>
+          <p class="num-font text-lg font-extrabold text-slate-900">
+            <span id="sum-click">-</span>
+            <span class="text-[11px] font-semibold text-slate-500 ml-0.5">회</span>
+          </p>
         </div>
       </div>
-    </div>
+    </section>
+
   </main>
 
-<script>
-const SVGNS = "http://www.w3.org/2000/svg";
-function el(tag, attrs = {}, ...children){
-  const node = document.createElementNS(SVGNS, tag);
-  for (const k in attrs) node.setAttribute(k, attrs[k]);
-  children.forEach(c => node.appendChild(c));
-  return node;
-}
-function polar(cx, cy, r, deg){
-  const rad = deg * Math.PI / 180;
-  return { x: cx + r * Math.cos(rad), y: cy + r * Math.sin(rad) };
-}
-function angleOf(cx, cy, px, py){
-  return Math.atan2(py - cy, px - cx) * 180 / Math.PI;
-}
-function dist(a, b){ return Math.hypot(a.x - b.x, a.y - b.y); }
-function mid(a, b){ return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; }
-function norm(deg){ let d = deg % 360; if (d < 0) d += 360; return d; }
+  <!-- 복사 완료/안내 토스트 메시지 -->
+  <div id="toast" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-lg whitespace-nowrap">
+    기록이 복사되었어요! 노션에 붙여넣기 하세요.
+  </div>
 
-function arcPath(cx, cy, r, a1, a2){
-  let d = norm(a2 - a1);
-  let sweep = d > 180 ? 0 : 1;
-  const p1 = polar(cx, cy, r, a1);
-  const p2 = polar(cx, cy, r, a2);
-  return `M ${p1.x.toFixed(2)} ${p1.y.toFixed(2)} A ${r} ${r} 0 0 ${sweep} ${p2.x.toFixed(2)} ${p2.y.toFixed(2)}`;
-}
-function rightAngleMark(V, a1, a2, size = 16){
-  const p1 = polar(V.x, V.y, size, a1);
-  const corner = polar(p1.x, p1.y, size, a2);
-  const p2 = polar(V.x, V.y, size, a2);
-  return `M ${p1.x.toFixed(2)} ${p1.y.toFixed(2)} L ${corner.x.toFixed(2)} ${corner.y.toFixed(2)} L ${p2.x.toFixed(2)} ${p2.y.toFixed(2)}`;
-}
-function tickMarks(p1, p2, count, color){
-  const g = el("g");
-  const m = mid(p1, p2);
-  const angle = angleOf(p1.x, p1.y, p2.x, p2.y);
-  const perp = angle + 90;
-  const spacing = 7;
-  const start = -(count - 1) * spacing / 2;
-  for (let i = 0; i < count; i++){
-    const along = start + i * spacing;
-    const base = polar(m.x, m.y, along, angle);
-    const a = polar(base.x, base.y, 6, perp);
-    const b = polar(base.x, base.y, -6, perp);
-    g.appendChild(el("line", { x1:a.x, y1:a.y, x2:b.x, y2:b.y, stroke:color, "stroke-width":2.5, "stroke-linecap":"round" }));
-  }
-  return g;
-}
-function labelDot(p, text, opts = {}){
-  const g = el("g");
-  const dx = opts.dx ?? 0, dy = opts.dy ?? -14;
-  g.appendChild(el("circle", { cx:p.x, cy:p.y, r: opts.r ?? 4.5, fill: opts.fill ?? "var(--ink)" }));
-  g.appendChild(el("text", { x:p.x + dx, y:p.y + dy, "font-size": opts.fontSize ?? 16, "font-weight": 600, fill: opts.textColor ?? "var(--ink)", "text-anchor":"middle" }, document.createTextNode(text)));
-  return g;
-}
-function svgPoint(svg, evt){
-  const pt = svg.createSVGPoint();
-  pt.x = evt.clientX; pt.y = evt.clientY;
-  return pt.matrixTransform(svg.getScreenCTM().inverse());
-}
-function lineEl(p1, p2, attrs = {}){
-  return el("line", Object.assign({ x1:p1.x, y1:p1.y, x2:p2.x, y2:p2.y, stroke:"var(--ink)", "stroke-width":2.5, "stroke-linecap":"round" }, attrs));
-}
-function pointOnSegment(p1, p2, t){ return { x: p1.x + (p2.x - p1.x) * t, y: p1.y + (p2.y - p1.y) * t }; }
+  <script>
+    // =========================================================
+    // 공통 상태 및 탭 전환 / 기록 요약 관리
+    // =========================================================
+    const records = {
+      reaction: null, // 정수(ms)
+      circle: null,   // 정수(점)
+      click: null     // 정수(회)
+    };
 
-const svg = document.getElementById('canvas');
-const proofPanel = document.getElementById('proofPanel');
-const instructionText = document.getElementById('instructionText');
-const instructionSub = document.getElementById('instructionSub');
-const stepBadge = document.getElementById('stepBadge');
-const hintBtn = document.getElementById('hintBtn');
-const hintPanel = document.getElementById('hintPanel');
-const conclusionBox = document.getElementById('conclusionBox');
-const conclusionText = document.getElementById('conclusionText');
-const prevStepBtn = document.getElementById('prevStepBtn');
+    // 토스트 표시 함수 (alert 대체)
+    let toastTimer = null;
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.classList.remove('hidden', 'toast-show');
+      // 리플로우 강제하여 애니메이션 재실행
+      void toast.offsetWidth;
+      toast.classList.add('toast-show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 2200);
+    }
 
-let currentTab = 1;
-let currentStep = 1;
-let stepHistory = [];
+    // 요약 카드 갱신
+    function updateSummary() {
+      document.getElementById('sum-reaction').textContent = records.reaction !== null ? records.reaction : '-';
+      document.getElementById('sum-circle').textContent = records.circle !== null ? records.circle : '-';
+      document.getElementById('sum-click').textContent = records.click !== null ? records.click : '-';
+    }
 
-function renderMath(target = document.body){
-  if (window.renderMathInElement) {
-    window.renderMathInElement(target, {
-      delimiters: [
-        {left: "$$", right: "$$", display: true},
-        {left: "$", right: "$", display: false}
-      ],
-      throwOnError: false
-    });
-  }
-}
+    // 기록 복사 (iFrame 호환 execCommand 방식)
+    function copySummary() {
+      const r = records.reaction !== null ? records.reaction : '미측정';
+      const c = records.circle !== null ? records.circle : '미측정';
+      const t = records.click !== null ? records.click : '미측정';
+      const text = `반응속도: ${r}ms / 원그리기: ${c}점 / 10초 터치: ${t}회`;
 
-function clearCanvas(){ svg.innerHTML = ''; }
-function clearProof(){ proofPanel.innerHTML = ''; conclusionBox.classList.add('hidden'); }
-
-function setInstruction(step, main, sub, hint){
-  currentStep = step;
-  stepBadge.textContent = step;
-  stepBadge.className = 'dim-badge active';
-  instructionText.innerHTML = main;
-  instructionSub.innerHTML = sub || '';
-  hintPanel.classList.add('hidden');
-  hintPanel.innerHTML = hint || '';
-  hintBtn.classList.toggle('hidden', !hint);
-  renderMath(instructionText);
-  renderMath(instructionSub);
-  renderMath(hintPanel);
-}
-
-function toggleHint(){ hintPanel.classList.toggle('hidden'); }
-hintBtn.addEventListener('click', toggleHint);
-
-function markStepDone(){
-  stepBadge.classList.remove('active');
-  stepBadge.classList.add('done');
-  stepBadge.innerHTML = '<i data-lucide="check" class="w-3.5 h-3.5"></i>';
-  lucide.createIcons();
-}
-
-function addProofLine(num, formula, note){
-  const line = document.createElement('div');
-  line.className = 'proof-line active pop-in';
-  line.id = `proof-step-${num}`;
-  line.innerHTML = `
-    <div class="flex items-baseline gap-2">
-      <span class="font-mono text-[11px] text-[var(--ink-faint)]">STEP ${num}</span>
-    </div>
-    <p class="font-mono text-[14px] font-600 mt-0.5">${formula}</p>
-    <p class="text-[12.5px] text-[var(--ink-soft)] mt-0.5">${note}</p>
-  `;
-  Array.from(proofPanel.children).forEach(c => c.classList.remove('active'));
-  proofPanel.appendChild(line);
-  proofPanel.scrollTop = proofPanel.scrollHeight;
-  renderMath(line);
-}
-
-function removeProofLinesFrom(stepNum){
-  for(let i = stepNum; i <= 6; i++){
-    const el = document.getElementById(`proof-step-${i}`);
-    if(el) el.remove();
-  }
-  conclusionBox.classList.add('hidden');
-}
-
-function showConclusion(mathText){
-  conclusionText.innerHTML = mathText;
-  conclusionBox.classList.remove('hidden');
-  renderMath(conclusionBox);
-  lucide.createIcons();
-}
-
-function shakeEl(node){
-  node.classList.remove('shake');
-  void node.offsetWidth;
-  node.classList.add('shake');
-}
-
-function buildQuiz(container, question, options, correctCheck, onCorrect){
-  const wrap = document.createElement('div');
-  wrap.className = 'pop-in mt-2';
-  const q = document.createElement('p');
-  q.className = 'text-[13px] font-600 mb-2.5';
-  q.innerHTML = question;
-  renderMath(q);
-  wrap.appendChild(q);
-
-  const btnRow = document.createElement('div');
-  btnRow.className = 'flex flex-wrap gap-2';
-  let answered = false;
-  options.forEach((opt, i) => {
-    const b = document.createElement('button');
-    b.className = 'quiz-btn focus-ring';
-    b.textContent = opt;
-    b.addEventListener('click', () => {
-      if (answered) return;
-      const isCorrect = typeof correctCheck === 'function' ? correctCheck(opt, i) : (i === correctCheck);
-      if (isCorrect){
-        answered = true;
-        b.classList.add('correct');
-        Array.from(btnRow.children).forEach(x => x.disabled = true);
-        setTimeout(() => onCorrect(opt), 350);
-      } else {
-        b.classList.add('wrong');
-        shakeEl(b);
-        setTimeout(() => b.classList.remove('wrong'), 500);
-      }
-    });
-    btnRow.appendChild(b);
-  });
-  wrap.appendChild(btnRow);
-  container.appendChild(wrap);
-  return wrap;
-}
-
-function initTab1(startStep = 1){
-  clearCanvas(); clearProof();
-  const A = {x:320,y:64}, B = {x:150,y:380}, C = {x:490,y:380};
-  const D = mid(B,C);
-
-  const mainGroup = el('g');
-  svg.appendChild(mainGroup);
-
-  const baseBCLine = lineEl(B, C, { stroke: 'var(--ink)', 'stroke-width': 2.5 });
-  mainGroup.appendChild(baseBCLine);
-
-  const gLeft = el('g');
-  const gRight = el('g');
-  mainGroup.appendChild(gLeft);
-  mainGroup.appendChild(gRight);
-
-  let arcB_el = null, arcC_el = null;
-
-  function renderBaseTriangle(){
-    gLeft.innerHTML = ''; gRight.innerHTML = '';
-    gLeft.appendChild(lineEl(A,B));
-    gLeft.appendChild(tickMarks(A,B,1,'var(--blue)'));
-    gLeft.appendChild(labelDot(A,'A',{dy:-12}));
-    gLeft.appendChild(labelDot(B,'B',{dx:-14,dy:6}));
-
-    gRight.appendChild(lineEl(A,C));
-    gRight.appendChild(tickMarks(A,C,1,'var(--blue)'));
-    gRight.appendChild(labelDot(A,'A',{dy:-12}));
-    gRight.appendChild(labelDot(C,'C',{dx:14,dy:6}));
-  }
-
-  function step1(){
-    removeProofLinesFrom(1);
-    renderBaseTriangle();
-    setInstruction(1, '밑변 $BC$의 <strong>가운데 점(중점)</strong>을 콕 눌러보세요', '점 $B$와 점 $C$ 딱 중간에 있는 위치를 찾아보세요.', '선분 $BC$의 정중앙에 있는 점을 클릭하면 점 $D$가 표시됩니다.');
-    
-    const zone = el('line', {x1:B.x,y1:B.y,x2:C.x,y2:C.y,stroke:'transparent','stroke-width':30, class:'grabbable focus-ring', tabindex:'0'});
-    svg.appendChild(zone);
-
-    const guideDots = el('g');
-    svg.appendChild(guideDots);
-    [0.25, 0.5, 0.75].forEach(t => {
-      const p = pointOnSegment(B,C,t);
-      guideDots.appendChild(el('circle',{cx:p.x,cy:p.y,r:5,fill:'var(--paper-edge)'}));
-    });
-
-    function pickMid(pt){
-      const t = (pt.x - B.x) / (C.x - B.x);
-      if (Math.abs(t - 0.5) < 0.1){
-        guideDots.remove(); zone.remove();
-        addProofLine(1, '$\\overline{BD} = \\overline{CD}$', '밑변의 중점 $D$를 잡았습니다');
-        markStepDone();
-        step2();
-      } else {
-        shakeEl(guideDots);
+      try {
+        const tempInput = document.createElement('textarea');
+        tempInput.value = text;
+        tempInput.style.position = 'fixed';
+        tempInput.style.opacity = '0';
+        document.body.appendChild(tempInput);
+        tempInput.select();
+        tempInput.setSelectionRange(0, 99999);
+        document.execCommand('copy');
+        document.body.removeChild(tempInput);
+        showToast('기록이 복사되었어요! 노션에 붙여넣으세요.');
+      } catch (err) {
+        showToast('복사에 실패했습니다. 화면의 숫자를 직접 입력해주세요.');
       }
     }
-    zone.addEventListener('pointerdown', (e) => pickMid(svgPoint(svg, e)));
-  }
 
-  function step2(){
-    removeProofLinesFrom(2);
-    renderBaseTriangle();
-    gLeft.appendChild(lineEl(B,D));
-    gRight.appendChild(lineEl(D,C));
-    gLeft.appendChild(tickMarks(B,D,1,'var(--orange)'));
-    gRight.appendChild(tickMarks(D,C,1,'var(--orange)'));
-    gLeft.appendChild(labelDot(D,'D',{dx:-10,dy:22}));
-    gRight.appendChild(labelDot(D,'D',{dx:10,dy:22}));
-
-    setInstruction(2, '꼭짓점 $A$를 잡고 점 $D$까지 <strong>선을 쭉 그어보세요</strong>', '위쪽 꼭짓점 $A$에서 아래 중점 $D$로 보조선을 연결합니다.', '파란 원을 누른 채로 아래 점 $D$까지 끌어당기세요.');
-    
-    const handle = el('circle',{cx:A.x,cy:A.y,r:11,fill:'var(--teal)',opacity:0.85,class:'grabbable'});
-    svg.appendChild(handle);
-    let dragLine = null, dragging = false;
-
-    handle.addEventListener('pointerdown', (e)=>{
-      dragging = true;
-      handle.setPointerCapture(e.pointerId);
-      dragLine = lineEl(A,A,{stroke:'var(--violet)','stroke-dasharray':'5 5'});
-      svg.insertBefore(dragLine, handle);
-    });
-    handle.addEventListener('pointermove', (e)=>{
-      if(!dragging) return;
-      const p = svgPoint(svg,e);
-      dragLine.setAttribute('x2', p.x); dragLine.setAttribute('y2', p.y);
-    });
-    handle.addEventListener('pointerup', (e)=>{
-      dragging = false;
-      const p = svgPoint(svg,e);
-      if (dist(p, D) < 35){
-        dragLine.remove(); handle.remove();
-        gLeft.appendChild(lineEl(A,D,{stroke:'var(--violet)'}));
-        gRight.appendChild(lineEl(A,D,{stroke:'var(--violet)'}));
-        addProofLine(2, '$\\overline{AD}$는 공통', '보조선 $AD$를 그어 두 개의 삼각형으로 나누었습니다');
-        markStepDone();
-        step3();
-      } else {
-        dragLine.remove();
-        shakeEl(handle);
-      }
-    });
-  }
-
-  function step3(){
-    removeProofLinesFrom(3);
-    renderBaseTriangle();
-    gLeft.appendChild(lineEl(B,D)); gRight.appendChild(lineEl(D,C));
-    gLeft.appendChild(tickMarks(B,D,1,'var(--orange)')); gRight.appendChild(tickMarks(D,C,1,'var(--orange)'));
-    gLeft.appendChild(lineEl(A,D,{stroke:'var(--violet)'})); gRight.appendChild(lineEl(A,D,{stroke:'var(--violet)'}));
-    gLeft.appendChild(labelDot(D,'D',{dx:-10,dy:22})); gRight.appendChild(labelDot(D,'D',{dx:10,dy:22}));
-
-    setInstruction(3, '슬라이더를 오른쪽으로 밀어 <strong>두 삼각형을 벌려보세요</strong>', '두 삼각형의 세 변이 각각 같은지 직접 눈으로 비교합니다.', '슬라이더를 끝까지 밀면 두 삼각형이 분리되며 서로 같은 변이 명확히 보입니다.');
-
-    const sliderFO = el('foreignObject',{x:170, y:415, width:300, height:40});
-    sliderFO.innerHTML = `<input type="range" min="0" max="100" value="0" style="width:100%" class="focus-ring" id="splitSlider">`;
-    svg.appendChild(sliderFO);
-
-    const slider = sliderFO.querySelector('#splitSlider');
-    let btnAdded = false;
-
-    slider.addEventListener('input', ()=>{
-      const v = slider.value / 100;
-      const shift = 60 * v;
-      gLeft.setAttribute('transform', `translate(${-shift}, ${-shift*0.25})`);
-      gRight.setAttribute('transform', `translate(${shift}, ${-shift*0.25})`);
-      if (v > 0.6 && !btnAdded){
-        btnAdded = true;
-        showSplitConfirm();
-      }
-    });
-
-    function showSplitConfirm(){
-      const fo = el('foreignObject',{x:220,y:230,width:200,height:44});
-      fo.innerHTML = `<button id="confirmSplit" class="quiz-btn focus-ring" style="background:var(--ink);color:white;border-color:var(--ink);width:100%">세 변의 길이 일치 확인 →</button>`;
-      svg.appendChild(fo);
-      fo.querySelector('#confirmSplit').addEventListener('click', ()=>{
-        addProofLine(3, '$\\overline{AB}=\\overline{AC},\\; \\overline{BD}=\\overline{CD},\\; \\overline{AD}$ 공통', '세 쌍의 대응변의 길이가 모두 같습니다');
-        markStepDone();
-        fo.remove(); sliderFO.remove();
-        step4();
+    // 상단 탭 전환
+    function switchTab(tabName) {
+      const tabs = ['reaction', 'circle', 'click'];
+      tabs.forEach(t => {
+        const panel = document.getElementById(`panel-${t}`);
+        const btn = document.getElementById(`tab-${t}`);
+        if (t === tabName) {
+          panel.classList.remove('hidden');
+          btn.classList.add('bg-white', 'text-indigo-600', 'shadow-sm');
+          btn.classList.remove('text-slate-600');
+          btn.setAttribute('aria-selected', 'true');
+        } else {
+          panel.classList.add('hidden');
+          btn.classList.remove('bg-white', 'text-indigo-600', 'shadow-sm');
+          btn.classList.add('text-slate-600');
+          btn.setAttribute('aria-selected', 'false');
+        }
       });
-    }
-  }
 
-  function step4(){
-    removeProofLinesFrom(4);
-    setInstruction(4, '두 삼각형 $\\triangle ABD$와 $\\triangle ACD$의 <strong>합동 조건</strong>은 무엇일까요?', '세 변의 길이가 각각 같을 때 사용하는 조건입니다.', '세 변(Side)이 같으므로 SSS 합동입니다.');
-    
-    buildQuiz(proofPanel, '$\\triangle ABD \\equiv \\triangle ACD$ 합동 조건은?', ['SSS','SAS','ASA','RHS'], 0, ()=>{
-      addProofLine(4, '$\\triangle ABD \\equiv \\triangle ACD$ (SSS 합동)', '합동인 두 도형은 대응각의 크기가 서로 같습니다');
-      
-      arcB_el = el('path', {d: arcPath(B.x,B.y,26, angleOf(B.x,B.y,D.x,D.y), angleOf(B.x,B.y,A.x,A.y)), stroke:'var(--amber)', 'stroke-width':3, fill:'none', class:'pulse-glow'});
-      arcC_el = el('path', {d: arcPath(C.x,C.y,26, angleOf(C.x,C.y,A.x,A.y), angleOf(C.x,C.y,D.x,D.y)), stroke:'var(--amber)', 'stroke-width':3, fill:'none', class:'pulse-glow'});
-      gLeft.appendChild(arcB_el);
-      gRight.appendChild(arcC_el);
-
-      showConclusion('$\\angle B = \\angle C$ (이등변삼각형의 두 밑각의 크기는 같다)');
-      markStepDone();
-    });
-  }
-
-  stepHistory = [step1, step2, step3, step4];
-  stepHistory[startStep - 1]();
-}
-
-function initTab2(startStep = 1){
-  clearCanvas(); clearProof();
-  const A = {x:320,y:64}, B = {x:150,y:380}, C = {x:490,y:380};
-  const D = mid(B,C);
-
-  const gTri = el('g');
-  svg.appendChild(gTri);
-
-  function renderBase(){
-    gTri.innerHTML = '';
-    gTri.appendChild(lineEl(A,B)); gTri.appendChild(lineEl(A,C)); gTri.appendChild(lineEl(B,C));
-    gTri.appendChild(el('path',{d:arcPath(B.x,B.y,24, angleOf(B.x,B.y,C.x,C.y), angleOf(B.x,B.y,A.x,A.y)), stroke:'var(--blue)','stroke-width':2.5, fill:'none'}));
-    gTri.appendChild(el('path',{d:arcPath(C.x,C.y,24, angleOf(C.x,C.y,A.x,A.y), angleOf(C.x,C.y,B.x,B.y)), stroke:'var(--blue)','stroke-width':2.5, fill:'none'}));
-    gTri.appendChild(labelDot(A,'A',{dy:-12}));
-    gTri.appendChild(labelDot(B,'B',{dx:-14,dy:6}));
-    gTri.appendChild(labelDot(C,'C',{dx:14,dy:6}));
-  }
-
-  function step1(){
-    removeProofLinesFrom(1);
-    renderBase();
-    setInstruction(1, '슬라이더를 조절해 <strong>$\\angle A$를 반으로 똑같이 나누는 선</strong>을 그어보세요', '$\\angle BAD = \\angle CAD$가 되도록 슬라이더를 정가운데로 맞춰보세요.', '슬라이더를 50 위치로 맞추면 꼭지각을 이등분합니다.');
-
-    const sliderFO = el('foreignObject',{x:170,y:150,width:300,height:40});
-    sliderFO.innerHTML = `<input type="range" min="0" max="100" value="20" style="width:100%" class="focus-ring" id="bisectSlider">`;
-    svg.appendChild(sliderFO);
-    const slider = sliderFO.querySelector('#bisectSlider');
-
-    const dragLine = lineEl(A, pointOnSegment(B,C, 0.2), {stroke:'var(--violet)', 'stroke-width':2.5, 'stroke-dasharray':'6 4'});
-    svg.appendChild(dragLine);
-    const previewDot = el('circle', {cx:pointOnSegment(B,C,0.2).x, cy:pointOnSegment(B,C,0.2).y, r:6, fill:'var(--violet)'});
-    svg.appendChild(previewDot);
-
-    slider.addEventListener('input', ()=>{
-      const p = pointOnSegment(B,C, slider.value/100);
-      dragLine.setAttribute('x2', p.x); dragLine.setAttribute('y2', p.y);
-      previewDot.setAttribute('cx', p.x); previewDot.setAttribute('cy', p.y);
-    });
-
-    const confirmFO = el('foreignObject',{x:250,y:395,width:140,height:40});
-    confirmFO.innerHTML = `<button id="bisectConfirm" class="quiz-btn focus-ring" style="width:100%">이 각도로 확정</button>`;
-    svg.appendChild(confirmFO);
-
-    confirmFO.querySelector('#bisectConfirm').addEventListener('click', ()=>{
-      const t = slider.value/100;
-      if (Math.abs(t - 0.5) < 0.06){
-        sliderFO.remove(); confirmFO.remove(); dragLine.remove(); previewDot.remove();
-        addProofLine(1, '$\\angle BAD = \\angle CAD$', '꼭지각 $\\angle A$의 이등분선을 그었습니다');
-        markStepDone();
-        step2();
-      } else {
-        shakeEl(dragLine);
+      // 원그리기 탭으로 전환 시 캔버스 해상도 재계산
+      if (tabName === 'circle') {
+        requestAnimationFrame(() => resizeCircleCanvas());
       }
-    });
-  }
-
-  function step2(){
-    removeProofLinesFrom(2);
-    renderBase();
-    gTri.appendChild(lineEl(A,D,{stroke:'var(--violet)'}));
-    gTri.appendChild(labelDot(D,'D',{dx:0,dy:22}));
-    const a1 = angleOf(A.x,A.y,B.x,B.y), a2 = angleOf(A.x,A.y,D.x,D.y), a3 = angleOf(A.x,A.y,C.x,C.y);
-    gTri.appendChild(el('path',{d:arcPath(A.x,A.y,22,a1,a2), stroke:'var(--orange)','stroke-width':2.5, fill:'none'}));
-    gTri.appendChild(el('path',{d:arcPath(A.x,A.y,22,a2,a3), stroke:'var(--orange)','stroke-width':2.5, fill:'none'}));
-
-    setInstruction(2, '슬라이더를 움직여 <strong>$\\angle ADB = 90^\\circ$</strong> 인지 확인해보자', '그림 위 삼각형 내부에 표시되는 각도를 보며 $90^\\circ$가 되는 지점을 찾아보세요.', '슬라이더를 $90^\\circ$ 위치로 맞추면 수직이 됨을 확인할 수 있습니다.');
-
-    const dynAngleG = el('g');
-    svg.appendChild(dynAngleG);
-
-    const sliderFO = el('foreignObject',{x:170,y:135,width:300,height:56});
-    sliderFO.innerHTML = `
-      <div style="background:white; padding:8px 12px; border-radius:10px; border:1px solid var(--paper-edge); text-align:center;">
-        <input type="range" min="60" max="120" value="78" style="width:100%" class="focus-ring" id="adbSlider">
-        <p class="text-[12px] font-mono mt-1" style="color:var(--ink-soft)">조절 중: $\\angle ADB = $ <span id="valTxt" class="font-bold text-[var(--teal-dark)]">78°</span></p>
-      </div>`;
-    svg.appendChild(sliderFO);
-    const slider = sliderFO.querySelector('#adbSlider');
-    const valTxt = sliderFO.querySelector('#valTxt');
-
-    function updateAngles(deg){
-      valTxt.textContent = `${deg}°`;
-      dynAngleG.innerHTML = '';
-      const leftDeg = deg;
-      const rightDeg = 180 - deg;
-
-      const angA_fromD = angleOf(D.x, D.y, A.x, A.y); // -90 deg (270)
-      const angB_fromD = angleOf(D.x, D.y, B.x, B.y); // 180 deg
-      const angC_fromD = angleOf(D.x, D.y, C.x, C.y); // 0 deg
-
-      if (deg === 90){
-        dynAngleG.appendChild(el('path',{d:rightAngleMark(D, angA_fromD, angB_fromD, 16), stroke:'var(--teal)','stroke-width':2.2, fill:'none'}));
-        dynAngleG.appendChild(el('path',{d:rightAngleMark(D, angC_fromD, angA_fromD, 16), stroke:'var(--teal)','stroke-width':2.2, fill:'none'}));
-      } else {
-        // 삼각형 내부(위쪽)로 각도 호 그리기
-        dynAngleG.appendChild(el('path',{d:arcPath(D.x,D.y, 26, angB_fromD, angB_fromD + leftDeg), stroke:'var(--teal)','stroke-width':2.2, fill:'none'}));
-        dynAngleG.appendChild(el('path',{d:arcPath(D.x,D.y, 26, angC_fromD - rightDeg, angC_fromD), stroke:'var(--coral)','stroke-width':2.2, fill:'none'}));
-      }
-
-      // 삼각형 내부(점 D 위쪽)에 숫자 텍스트 배치
-      dynAngleG.appendChild(el('text',{x:D.x - 26, y:D.y - 18, 'font-size':13, 'font-weight':700, fill:'var(--teal-dark)', 'text-anchor':'middle'}, document.createTextNode(`${leftDeg}°`)));
-      dynAngleG.appendChild(el('text',{x:D.x + 26, y:D.y - 18, 'font-size':13, 'font-weight':700, fill:'var(--coral)', 'text-anchor':'middle'}, document.createTextNode(`${rightDeg}°`)));
-    }
-    slider.addEventListener('input', () => updateAngles(+slider.value));
-    updateAngles(78);
-
-    const okFO = el('foreignObject',{x:250,y:205,width:140,height:40});
-    okFO.innerHTML = `<button class="quiz-btn focus-ring" style="width:100%">확인</button>`;
-    svg.appendChild(okFO);
-
-    okFO.querySelector('button').addEventListener('click', ()=>{
-      if (+slider.value === 90){
-        sliderFO.remove(); okFO.remove(); dynAngleG.remove();
-        const angA_fromD = angleOf(D.x, D.y, A.x, A.y);
-        const angB_fromD = angleOf(D.x, D.y, B.x, B.y);
-        const angC_fromD = angleOf(D.x, D.y, C.x, C.y);
-        gTri.appendChild(el('path',{d:rightAngleMark(D, angA_fromD, angB_fromD, 15), stroke:'var(--teal)','stroke-width':2.2, fill:'none'}));
-        gTri.appendChild(el('path',{d:rightAngleMark(D, angC_fromD, angA_fromD, 15), stroke:'var(--teal)','stroke-width':2.2, fill:'none'}));
-        addProofLine(2, '$\\angle ADB = \\angle ADC = 90^\\circ$', '삼각형 내각의 합($180^\\circ$)에 의해 양쪽 각은 모두 $90^\\circ$입니다');
-        markStepDone();
-        step3();
-      } else {
-        shakeEl(sliderFO);
-      }
-    });
-  }
-
-  function step3(){
-    removeProofLinesFrom(3);
-    setInstruction(3, '두 삼각형이 함께 공유하고 있는 <strong>가운데 변 $AD$</strong>를 클릭해보세요', '두 삼각형 $\\triangle ABD$와 $\\triangle ACD$가 맞닿아 있는 공통변입니다.', '가운데 보조선 $AD$를 누르면 공통변으로 지정됩니다.');
-
-    const adLine = el('line',{x1:A.x,y1:A.y,x2:D.x,y2:D.y, stroke:'transparent','stroke-width':24, class:'clickable-target focus-ring', tabindex:'0'});
-    svg.appendChild(adLine);
-    adLine.addEventListener('pointerdown', ()=>{
-      gTri.appendChild(lineEl(A,D,{stroke:'var(--violet)','stroke-width':3.5}));
-      adLine.remove();
-      addProofLine(3, '$\\overline{AD}$는 공통', '두 삼각형이 변 $AD$를 한 변으로 공유합니다');
-      markStepDone();
-      step4();
-    });
-  }
-
-  function step4(){
-    removeProofLinesFrom(4);
-    setInstruction(4, '한 변과 그 양 끝각이 같으므로 <strong>두 삼각형의 합동 조건</strong>은 무엇일까요?', '변 $AD$와 그 양 끝의 두 각이 각각 같습니다.', '한 변(Side)과 양 끝 두 각(Angle)이 같으므로 ASA 합동입니다.');
-    
-    buildQuiz(proofPanel, '$\\triangle ABD \\equiv \\triangle ACD$ 합동 조건은?', ['SSS','SAS','ASA','RHA'], 2, ()=>{
-      addProofLine(4, '$\\triangle ABD \\equiv \\triangle ACD$ (ASA 합동)', '합동이므로 대응하는 두 빗변의 길이가 같습니다');
-      const g = el('g');
-      g.appendChild(tickMarks(A,B,1,'var(--amber)'));
-      g.appendChild(tickMarks(A,C,1,'var(--amber)'));
-      svg.appendChild(g);
-      g.classList.add('pulse-glow');
-      showConclusion('$\\overline{AB} = \\overline{AC}$ (두 내각의 크기가 같으면 이등변삼각형이다)');
-      markStepDone();
-    });
-  }
-
-  stepHistory = [step1, step2, step3, step4];
-  stepHistory[startStep - 1]();
-}
-
-function initTab3(startStep = 1){
-  clearCanvas(); clearProof();
-  const A = {x:270,y:90}, B = {x:80,y:330}, C = {x:270,y:330};
-  const D0 = {x:390,y:90}, E0 = {x:580,y:330}, F0 = {x:390,y:330};
-
-  const gLeft = el('g');
-  const gRight = el('g');
-  svg.appendChild(gLeft);
-  svg.appendChild(gRight);
-
-  function renderInitial(){
-    gLeft.innerHTML = ''; gRight.innerHTML = '';
-    gLeft.appendChild(lineEl(A,B)); gLeft.appendChild(lineEl(B,C)); gLeft.appendChild(lineEl(C,A));
-    gLeft.appendChild(el('path',{d:rightAngleMark(C, angleOf(C.x,C.y,A.x,A.y), angleOf(C.x,C.y,B.x,B.y),14), stroke:'var(--ink)','stroke-width':2, fill:'none'}));
-    gLeft.appendChild(tickMarks(A,C,1,'var(--blue)'));
-    gLeft.appendChild(tickMarks(A,B,2,'var(--orange)'));
-    gLeft.appendChild(labelDot(A,'A',{dy:-12}));
-    gLeft.appendChild(labelDot(B,'B',{dx:-14,dy:8}));
-    gLeft.appendChild(labelDot(C,'C',{dx:-14,dy:8}));
-
-    gRight.appendChild(lineEl(D0,E0)); gRight.appendChild(lineEl(E0,F0)); gRight.appendChild(lineEl(F0,D0));
-    gRight.appendChild(el('path',{d:rightAngleMark(F0, angleOf(F0.x,F0.y,D0.x,D0.y), angleOf(F0.x,F0.y,E0.x,E0.y),14), stroke:'var(--ink)','stroke-width':2, fill:'none'}));
-    gRight.appendChild(tickMarks(D0,F0,1,'var(--blue)'));
-    gRight.appendChild(tickMarks(D0,E0,2,'var(--orange)'));
-    gRight.appendChild(labelDot(D0,'D',{dy:-12}));
-    gRight.appendChild(labelDot(E0,'E',{dx:14,dy:8}));
-    gRight.appendChild(labelDot(F0,'F',{dx:14,dy:8}));
-  }
-
-  function step1(){
-    removeProofLinesFrom(1);
-    renderInitial();
-    setInstruction(1, '오른쪽 삼각형을 드래그하여 <strong>$\\overline{AC}$ 변에 딱 맞닿게 붙여보세요</strong>', '길이가 같은 두 변 $\\overline{AC}$와 $\\overline{DF}$가 포개어지도록 이동시킵니다.', '점 $F$의 파란 원을 잡고 점 $C$ 위로 가져가면 착 달라붙습니다.');
-
-    const dragHandle = el('circle',{cx:F0.x,cy:F0.y,r:11,fill:'var(--teal)',opacity:0.85,class:'grabbable'});
-    gRight.appendChild(dragHandle);
-
-    let dragging = false, offsetX = 0, offsetY = 0, curTransform = {x:0,y:0};
-
-    dragHandle.addEventListener('pointerdown', (e)=>{
-      dragging = true;
-      dragHandle.setPointerCapture(e.pointerId);
-      const p = svgPoint(svg, e);
-      offsetX = p.x - (F0.x + curTransform.x);
-      offsetY = p.y - (F0.y + curTransform.y);
-    });
-    dragHandle.addEventListener('pointermove', (e)=>{
-      if (!dragging) return;
-      const p = svgPoint(svg, e);
-      curTransform.x = p.x - offsetX - F0.x;
-      curTransform.y = p.y - offsetY - F0.y;
-      gRight.setAttribute('transform', `translate(${curTransform.x},${curTransform.y})`);
-    });
-    dragHandle.addEventListener('pointerup', ()=>{
-      dragging = false;
-      const curF = { x: F0.x + curTransform.x, y: F0.y + curTransform.y };
-      if (dist(curF, C) < 50){
-        dragHandle.remove();
-        addProofLine(1, '$\\overline{AC}=\\overline{DF}$ 맞닿음 $\\rightarrow B, C, E$ 일직선', '두 직각($90^\\circ+90^\\circ=180^\\circ$)이 합쳐져 밑변이 평각(일직선)이 됩니다');
-        markStepDone();
-        step2();
-      } else {
-        gRight.setAttribute('transform', 'translate(0,0)');
-        curTransform = {x:0,y:0};
-        shakeEl(gRight);
-      }
-    });
-  }
-
-  function step2(){
-    removeProofLinesFrom(2);
-    const E_final = { x: C.x + (C.x - B.x), y: C.y };
-    gLeft.innerHTML = ''; gRight.innerHTML = '';
-    gRight.removeAttribute('transform');
-
-    gLeft.appendChild(lineEl(A,B)); gLeft.appendChild(lineEl(B,C)); gLeft.appendChild(lineEl(C,A));
-    gLeft.appendChild(el('path',{d:rightAngleMark(C, angleOf(C.x,C.y,A.x,A.y), angleOf(C.x,C.y,B.x,B.y),14), stroke:'var(--ink)','stroke-width':2, fill:'none'}));
-    gLeft.appendChild(tickMarks(A,B,2,'var(--orange)'));
-    gLeft.appendChild(labelDot(A,'A(D)',{dy:-14}));
-    gLeft.appendChild(labelDot(B,'B',{dx:-14,dy:8}));
-    gLeft.appendChild(labelDot(C,'C(F)',{dx:0,dy:20}));
-
-    gRight.appendChild(lineEl(A,E_final)); gRight.appendChild(lineEl(E_final,C));
-    gRight.appendChild(el('path',{d:rightAngleMark(C, angleOf(C.x,C.y,E_final.x,E_final.y), angleOf(C.x,C.y,A.x,A.y),14), stroke:'var(--ink)','stroke-width':2, fill:'none'}));
-    gRight.appendChild(tickMarks(A,E_final,2,'var(--orange)'));
-    gRight.appendChild(labelDot(E_final,'E',{dx:16,dy:8}));
-    
-    const midLine = lineEl(A,C,{stroke:'var(--blue)','stroke-width':3});
-    svg.appendChild(midLine);
-
-    // 기준각 angle B 미리 반짝이는 노란 호로 표시
-    const preArcB = el('path',{d:arcPath(B.x,B.y,26, angleOf(B.x,B.y,C.x,C.y), angleOf(B.x,B.y,A.x,A.y)), stroke:'var(--amber)','stroke-width':3, fill:'none', class:'pulse-glow'});
-    svg.appendChild(preArcB);
-
-    setInstruction(2, '$\\triangle ABE$는 이등변삼각형입니다. 그림에서 <strong>$\\angle B$와 크기가 같은 각</strong>을 눌러보세요', '두 빗변($\\overline{AB}=\\overline{AE}$)의 길이가 같으므로 두 밑각의 크기가 같습니다.', '미리 표시된 $\\angle B$와 크기가 같은 오른쪽 밑각인 점 $E$를 콕 눌러보세요.');
-
-    const targetE = el('circle',{cx:E_final.x, cy:E_final.y, r:24, fill:'transparent', class:'clickable-target focus-ring'});
-    svg.appendChild(targetE);
-
-    targetE.addEventListener('pointerdown', ()=>{
-      targetE.remove();
-      svg.appendChild(el('path',{d:arcPath(E_final.x,E_final.y,26, angleOf(E_final.x,E_final.y,A.x,A.y), angleOf(E_final.x,E_final.y,C.x,C.y)), stroke:'var(--amber)','stroke-width':3, fill:'none', class:'pulse-glow'}));
-      addProofLine(2, '$\\angle B = \\angle E$', '이등변삼각형의 두 밑각의 크기는 같습니다');
-      markStepDone();
-      step3(E_final);
-    });
-  }
-
-  function step3(E_final){
-    removeProofLinesFrom(3);
-
-    // 기준각 angle BAC (위쪽 왼쪽 각) 미리 보라색 호로 표시
-    const preArcBAC = el('path',{d:arcPath(A.x,A.y,26, angleOf(A.x,A.y,B.x,B.y), angleOf(A.x,A.y,C.x,C.y)), stroke:'var(--violet)','stroke-width':3, fill:'none', class:'pulse-glow'});
-    svg.appendChild(preArcBAC);
-
-    setInstruction(3, '직각삼각형의 성질에 의해 <strong>$\\angle BAC$와 크기가 같은 $\\angle EDF$</strong>를 눌러보세요', '두 삼각형 모두 $90^\\circ - (밑각)$ 이므로 위쪽 두 각의 크기도 서로 같습니다.', '미리 표시된 $\\angle BAC$의 오른쪽 대응각인 점 $A(D)$의 오른쪽 영역을 눌러보세요.');
-
-    const targetA = el('circle',{cx:A.x + 18, cy:A.y + 20, r:22, fill:'transparent', class:'clickable-target focus-ring'});
-    svg.appendChild(targetA);
-
-    targetA.addEventListener('pointerdown', ()=>{
-      targetA.remove();
-      svg.appendChild(el('path',{d:arcPath(A.x,A.y,26, angleOf(A.x,A.y,C.x,C.y), angleOf(A.x,A.y,E_final.x,E_final.y)), stroke:'var(--violet)','stroke-width':3, fill:'none', class:'pulse-glow'}));
-      addProofLine(3, '$\\angle BAC = \\angle EDF$', '두 직각삼각형의 모든 세 각의 크기가 서로 같습니다');
-      markStepDone();
-      step4();
-    });
-  }
-
-  function step4(){
-    removeProofLinesFrom(4);
-    setInstruction(4, '이제 아래 선택지 중 <strong>알맞은 삼각형의 합동 조건</strong>을 선택해보세요', '발견한 조건들을 활용해 세 조건 중 알맞은 것을 골라보세요.', 'SAS와 ASA 모두 정답입니다.');
-
-    buildQuiz(proofPanel, '$\\triangle ABC \\equiv \\triangle DEF$ 정당화 조건 선택:', ['SSS','SAS','ASA'], (opt) => opt === 'SAS' || opt === 'ASA', (selected)=>{
-      if (selected === 'SAS'){
-        addProofLine(4, '$\\triangle ABC \\equiv \\triangle DEF$ (SAS 합동)', '두 변의 길이와 그 끼인각($\\angle BAC = \\angle EDF$)이 각각 같습니다');
-      } else {
-        addProofLine(4, '$\\triangle ABC \\equiv \\triangle DEF$ (ASA 합동)', '한 변의 길이와 그 양 끝각이 각각 같습니다');
-      }
-      showConclusion('$\\triangle ABC \\equiv \\triangle DEF$ (빗변과 한 변이 같은 RHS 합동 성립)');
-      markStepDone();
-    });
-  }
-
-  stepHistory = [step1, step2, () => step2(), () => step2()];
-  stepHistory[startStep - 1]();
-}
-
-function initTab4(startStep = 1){
-  clearCanvas(); clearProof();
-  const A = {x:270,y:90}, B = {x:70,y:330}, C = {x:270,y:330};
-  const D = {x:400,y:90}, E = {x:600,y:330}, F = {x:400,y:330};
-
-  function drawBase(){
-    const g = el('g');
-    g.appendChild(lineEl(A,B)); g.appendChild(lineEl(B,C)); g.appendChild(lineEl(C,A));
-    g.appendChild(el('path',{d:rightAngleMark(C, angleOf(C.x,C.y,A.x,A.y), angleOf(C.x,C.y,B.x,B.y),14), stroke:'var(--ink)','stroke-width':2, fill:'none'}));
-    g.appendChild(tickMarks(A,B,2,'var(--orange)'));
-    g.appendChild(labelDot(A,'A',{dy:-12})); g.appendChild(labelDot(B,'B',{dx:-14,dy:8})); g.appendChild(labelDot(C,'C',{dx:-14,dy:8}));
-
-    g.appendChild(lineEl(D,E)); g.appendChild(lineEl(E,F)); g.appendChild(lineEl(F,D));
-    g.appendChild(el('path',{d:rightAngleMark(F, angleOf(F.x,F.y,D.x,D.y), angleOf(F.x,F.y,E.x,E.y),14), stroke:'var(--ink)','stroke-width':2, fill:'none'}));
-    g.appendChild(tickMarks(D,E,2,'var(--orange)'));
-    g.appendChild(labelDot(D,'D',{dy:-12})); g.appendChild(labelDot(E,'E',{dx:14,dy:8})); g.appendChild(labelDot(F,'F',{dx:14,dy:8}));
-    return g;
-  }
-  svg.appendChild(drawBase());
-
-  const arcB = el('path',{stroke:'var(--blue)','stroke-width':2.5, fill:'none'});
-  const arcE = el('path',{stroke:'var(--blue)','stroke-width':2.5, fill:'none'});
-  const arcA = el('path',{stroke:'var(--amber)','stroke-width':2.5, fill:'none', opacity:0});
-  const arcD = el('path',{stroke:'var(--amber)','stroke-width':2.5, fill:'none', opacity:0});
-  svg.appendChild(arcB); svg.appendChild(arcE); svg.appendChild(arcA); svg.appendChild(arcD);
-
-  function step1(){
-    removeProofLinesFrom(1);
-    setInstruction(1, '슬라이더로 $\\angle B$와 $\\angle E$를 <strong>서로 같게($45^\\circ$)</strong> 맞춰보세요', '한 예각이 같아지면 나머지 한 각($90^\\circ - \\text{각}$)도 자동으로 같아집니다.', '두 슬라이더의 각도를 동일하게 맞추고 [각도 일치 확인] 버튼을 누르세요.');
-
-    const fo = el('foreignObject',{x:50,y:385,width:540,height:75});
-    fo.innerHTML = `
-      <div style="display:flex; gap:16px; background:white; padding:8px 12px; border-radius:10px; border:1px solid var(--paper-edge); font-family:'JetBrains Mono',monospace; font-size:12px;">
-        <div style="flex:1">
-          <label>$\\angle B$: <span id="bVal">35</span>° → $\\angle A = $ <span id="aVal">55</span>°</label>
-          <input type="range" min="25" max="65" value="35" id="bSlider" style="width:100%" class="focus-ring">
-        </div>
-        <div style="flex:1">
-          <label>$\\angle E$: <span id="eVal">50</span>° → $\\angle D = $ <span id="dVal">40</span>°</label>
-          <input type="range" min="25" max="65" value="50" id="eSlider" style="width:100%" class="focus-ring">
-        </div>
-        <div style="display:flex; align-items:center;">
-          <button id="matchBtn" class="quiz-btn focus-ring" style="padding:6px 12px; white-space:nowrap;">일치 확인</button>
-        </div>
-      </div>`;
-    svg.appendChild(fo);
-
-    const bSlider = fo.querySelector('#bSlider'), eSlider = fo.querySelector('#eSlider');
-    const bVal = fo.querySelector('#bVal'), aVal = fo.querySelector('#aVal');
-    const eVal = fo.querySelector('#eVal'), dVal = fo.querySelector('#dVal');
-
-    function update(){
-      const bDeg = +bSlider.value, eDeg = +eSlider.value;
-      bVal.textContent = bDeg; aVal.textContent = 90 - bDeg;
-      eVal.textContent = eDeg; dVal.textContent = 90 - eDeg;
-
-      arcB.setAttribute('d', arcPath(B.x,B.y,24, 0, -bDeg));
-      arcE.setAttribute('d', arcPath(E.x,E.y,24, 180 + eDeg, 180));
-      renderMath(fo);
-    }
-    bSlider.addEventListener('input', update);
-    eSlider.addEventListener('input', update);
-    update();
-
-    fo.querySelector('#matchBtn').addEventListener('click', ()=>{
-      if (bSlider.value === eSlider.value){
-        arcA.setAttribute('d', arcPath(A.x,A.y,22, angleOf(A.x,A.y,B.x,B.y), angleOf(A.x,A.y,C.x,C.y)));
-        arcD.setAttribute('d', arcPath(D.x,D.y,22, angleOf(D.x,D.y,E.x,E.y), angleOf(D.x,D.y,F.x,F.y)));
-        arcA.setAttribute('opacity',1); arcD.setAttribute('opacity',1);
-        arcA.classList.add('pulse-glow'); arcD.classList.add('pulse-glow');
-        fo.remove();
-        addProofLine(1, '$\\angle B = \\angle E \\implies \\angle A = \\angle D$', '두 직각삼각형에서 빗변의 양 끝각이 각각 같습니다');
-        markStepDone();
-        step2();
-      } else {
-        shakeEl(fo);
-      }
-    });
-  }
-
-  function step2(){
-    removeProofLinesFrom(2);
-    setInstruction(2, '빗변의 길이와 그 양 끝각이 같으므로 <strong>기존 삼각형의 어떤 합동 조건</strong>에 해당할까요?', '빗변 $\\overline{AB}=\\overline{DE}$와 양 끝 두 각이 각각 같습니다.', '한 변(Side)과 양 끝 두 각(Angle)이 같으므로 ASA 합동입니다.');
-
-    buildQuiz(proofPanel, '$\\triangle ABC \\equiv \\triangle DEF$ 합동 조건은?', ['SAS','ASA','SSS','RHA'], 1, ()=>{
-      addProofLine(2, '$\\triangle ABC \\equiv \\triangle DEF$ (ASA 합동)', '빗변의 길이와 양 끝 각의 크기가 각각 같습니다');
-      showConclusion('$\\triangle ABC \\equiv \\triangle DEF$ (빗변과 한 예각이 같은 RHA 합동 성립)');
-      markStepDone();
-    });
-  }
-
-  stepHistory = [step1, step2];
-  stepHistory[startStep - 1]();
-}
-
-const TABS = [
-  { id:1, label:'이등변삼각형의 성질', icon:'triangle', init: initTab1 },
-  { id:2, label:'이등변삼각형이 되는 조건', icon:'move-diagonal', init: initTab2 },
-  { id:3, label:'직각삼각형 · RHS', icon:'flip-horizontal-2', init: initTab3 },
-  { id:4, label:'직각삼각형 · RHA', icon:'calculator', init: initTab4 },
-];
-
-const tabNav = document.getElementById('tabNav');
-const drawerNav = document.getElementById('drawerNav');
-const drawerOverlay = document.getElementById('drawerOverlay');
-const topicDrawer = document.getElementById('topicDrawer');
-const topicMenuBtn = document.getElementById('topicMenuBtn');
-const closeDrawerBtn = document.getElementById('closeDrawerBtn');
-const currentTopicLabel = document.getElementById('currentTopicLabel');
-
-function openDrawer(){
-  if (!drawerOverlay || !topicDrawer) return;
-  drawerOverlay.classList.remove('hidden');
-  setTimeout(() => {
-    drawerOverlay.classList.remove('opacity-0');
-    topicDrawer.classList.remove('-translate-x-full');
-  }, 10);
-}
-
-function closeDrawer(){
-  if (!drawerOverlay || !topicDrawer) return;
-  drawerOverlay.classList.add('opacity-0');
-  topicDrawer.classList.add('-translate-x-full');
-  setTimeout(() => {
-    drawerOverlay.classList.add('hidden');
-  }, 300);
-}
-
-if(topicMenuBtn) topicMenuBtn.addEventListener('click', openDrawer);
-if(closeDrawerBtn) closeDrawerBtn.addEventListener('click', closeDrawer);
-if(drawerOverlay) drawerOverlay.addEventListener('click', closeDrawer);
-
-function renderTabNav(){
-  if(tabNav) tabNav.innerHTML = '';
-  if(drawerNav) drawerNav.innerHTML = '';
-
-  TABS.forEach(t => {
-    if(tabNav){
-      const b = document.createElement('button');
-      b.className = 'tab-btn focus-ring' + (t.id === currentTab ? ' active' : '');
-      b.innerHTML = `<i data-lucide="${t.icon}" class="w-4 h-4"></i><span>${t.label}</span>`;
-      b.addEventListener('click', () => switchTab(t.id));
-      tabNav.appendChild(b);
     }
 
-    if(drawerNav){
-      const db = document.createElement('button');
-      db.className = 'flex items-center gap-3 p-3 rounded-xl font-600 text-[14px] text-left transition-all ' + 
-        (t.id === currentTab ? 'bg-[var(--ink)] text-white shadow-md' : 'bg-slate-50 hover:bg-slate-100 text-[var(--ink)]');
-      db.innerHTML = `
-        <div class="w-8 h-8 rounded-lg flex items-center justify-center ${t.id === currentTab ? 'bg-white/20 text-white' : 'bg-white border border-[var(--paper
+    // =========================================================
+    // 1. 반응속도 테스트 로직
+    // 상태: 'idle' (파랑) -> 'waiting' (빨강) -> 'go' (초록) -> 'result' / 'tooEarly'
+    // =========================================================
+    const reactionArea = document.getElementById('reactionArea');
+    const reactionIcon = document.getElementById('reactionIcon');
+    const reactionTitle = document.getElementById('reactionTitle');
+    const reactionSubtitle = document.getElementById('reactionSubtitle');
+    const reactionResultBox = document.getElementById('reactionResultBox');
+    const reactionScoreEl = document.getElementById('reactionScore');
+    const reactionRetryBtn = document.getElementById('reactionRetryBtn');
+
+    let reactionState = 'idle';
+    let reactionTimeout = null;
+    let reactionStartTime = 0;
+
+    function setReactionUI(state, scoreValue = 0) {
+      reactionState = state;
+      reactionArea.className = 'no-select w-full h-72 sm:h-80 rounded-2xl flex flex-col items-center justify-center text-center p-6 cursor-pointer transition-colors duration-75 shadow-inner text-white';
+      reactionResultBox.classList.add('hidden');
+      reactionRetryBtn.classList.add('hidden');
+
+      if (state === 'idle') {
+        reactionArea.classList.add('bg-blue-600');
+        reactionIcon.textContent = '⚡';
+        reactionTitle.textContent = '시작하기';
+        reactionSubtitle.innerHTML = '화면을 터치하면 빨간색으로 바뀝니다.<br>초록색이 되는 순간 최대한 빨리 터치하세요!';
+      } else if (state === 'waiting') {
+        reactionArea.classList.add('bg-rose-500');
+        reactionIcon.textContent = '✋';
+        reactionTitle.textContent = '준비...';
+        reactionSubtitle.textContent = '초록색으로 바뀌면 바로 터치!';
+      } else if (state === 'go') {
+        reactionArea.classList.add('bg-emerald-500');
+        reactionIcon.textContent = '🔥';
+        reactionTitle.textContent = '지금 터치!';
+        reactionSubtitle.textContent = '최대한 빠르게 누르세요!';
+      } else if (state === 'tooEarly') {
+        reactionArea.classList.add('bg-amber-500');
+        reactionIcon.textContent = '😅';
+        reactionTitle.textContent = '너무 빨랐어요!';
+        reactionSubtitle.textContent = '초록색으로 바뀐 뒤에 눌러주세요.';
+        reactionRetryBtn.classList.remove('hidden');
+      } else if (state === 'result') {
+        reactionArea.classList.add('bg-indigo-600');
+        reactionIcon.textContent = '🎯';
+        reactionTitle.textContent = '측정 완료!';
+        reactionSubtitle.textContent = '아래 숫자를 노션 표에 기록하세요.';
+        reactionScoreEl.textContent = scoreValue;
+        reactionResultBox.classList.remove('hidden');
+        reactionRetryBtn.classList.remove('hidden');
+      }
+    }
+
+    function handleReactionPress(e) {
+      // 모바일에서 touchstart 직후 발생하는 중복 mousedown/click 방지
+      if (e && e.cancelable) e.preventDefault();
+
+      if (reactionState === 'idle') {
+        setReactionUI('waiting');
+        // 1.5초 ~ 4.5초 사이 무작위 대기
+        const delay = 1500 + Math.random() * 3000;
+        clearTimeout(reactionTimeout);
+        reactionTimeout = setTimeout(() => {
+          reactionStartTime = performance.now();
+          setReactionUI('go');
+        }, delay);
+      } else if (reactionState === 'waiting') {
+        clearTimeout(reactionTimeout);
+        setReactionUI('tooEarly');
+      } else if (reactionState === 'go') {
+        const elapsed = Math.round(performance.now() - reactionStartTime);
+        records.reaction = elapsed;
+        updateSummary();
+        setReactionUI('result', elapsed);
+      } else if (reactionState === 'tooEarly' || reactionState === 'result') {
+        // 결과/성급함 화면에서는 다시하기 버튼 또는 영역 재터치로 바로 시작
+        resetReaction();
+      }
+    }
+
+    function resetReaction() {
+      clearTimeout(reactionTimeout);
+      setReactionUI('idle');
+    }
+
+    reactionArea.addEventListener('pointerdown', handleReactionPress);
+
+    // =========================================================
+    // 2. 원그리기 테스트 로직
+    // =========================================================
+    const canvasWrapper = document.getElementById('canvasWrapper');
+    const circleCanvas = document.getElementById('circleCanvas');
+    const ctx = circleCanvas.getContext('2d');
+    const circleGuideText = document.getElementById('circleGuideText');
+    const circleMessage = document.getElementById('circleMessage');
+    const circleSubMessage = document.getElementById('circleSubMessage');
+    const circleScoreBadge = document.getElementById('circleScoreBadge');
+    const circleScoreEl = document.getElementById('circleScore');
+
+    let isDrawing = false;
+    let drawPoints = [];
+    let lastEvaluation = null; // 리사이즈 시 재렌더링용
+
+    // 고해상도(DPR) 반응형 캔버스 리사이즈
+    function resizeCircleCanvas() {
+      const rect = canvasWrapper.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
+
+      const dpr = window.devicePixelRatio || 1;
+      circleCanvas.width = Math.round(rect.width * dpr);
+      circleCanvas.height = Math.round(rect.height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      // 기존 그림 유지
+      if (drawPoints.length > 0) {
+        renderCircleCanvas(lastEvaluation);
+      }
+    }
+
+    window.addEventListener('resize', resizeCircleCanvas);
+
+    // 캔버스 내부 좌표 계산
+    function getCanvasPoint(e) {
+      const rect = circleCanvas.getBoundingClientRect();
+      let clientX, clientY;
+      if (e.touches && e.touches.length > 0) {
+        clientX = e.touches[0].clientX;
+        clientY = e.touches[0].clientY;
+      } else {
+        clientX = e.clientX;
+        clientY = e.clientY;
+      }
+      return {
+        x: clientX - rect.left,
+        y: clientY - rect.top
+      };
+    }
+
+    function startDraw(e) {
+      if (e.cancelable) e.preventDefault();
+      isDrawing = true;
+      drawPoints = [getCanvasPoint(e)];
+      lastEvaluation = null;
+
+      circleGuideText.classList.add('hidden');
+      circleScoreBadge.classList.add('hidden');
+      circleMessage.textContent = '원을 끝까지 닫아주세요!';
+      circleSubMessage.textContent = '손가락을 떼면 바로 채점됩니다.';
+
+      renderCircleCanvas(null);
+    }
+
+    function moveDraw(e) {
+      if (!isDrawing) return;
+      if (e.cancelable) e.preventDefault();
+
+      const pt = getCanvasPoint(e);
+      const last = drawPoints[drawPoints.length - 1];
+      const dist = Math.hypot(pt.x - last.x, pt.y - last.y);
+
+      // 너무 촘촘한 중복 점은 제외하여 계산 안정성 확보
+      if (dist >= 3) {
+        drawPoints.push(pt);
+        renderCircleCanvas(null);
+      }
+    }
+
+    function endDraw(e) {
+      if (!isDrawing) return;
+      if (e && e.cancelable) e.preventDefault();
+      isDrawing = false;
+
+      evaluateCircle();
+    }
+
+    // 그린 궤적 및 이상적인 기준 원 그리기
+    function renderCircleCanvas(evalData) {
+      const rect = canvasWrapper.getBoundingClientRect();
+      ctx.clearRect(0, 0, rect.width, rect.height);
+
+      // 1) 채점 결과가 있으면 이상적인 기준 원(점선) 먼저 표시
+      if (evalData && evalData.valid) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(evalData.cx, evalData.cy, evalData.avgR, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(16, 185, 129, 0.85)';
+        ctx.lineWidth = 3;
+        ctx.setLineDash([7, 7]);
+        ctx.stroke();
+
+        // 중심점 표시
+        ctx.setLineDash([]);
+        ctx.beginPath();
+        ctx.arc(evalData.cx, evalData.cy, 4, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(16, 185, 129, 0.9)';
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // 2) 학생이 그린 궤적 그리기
+      if (drawPoints.length < 2) return;
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(drawPoints[0].x, drawPoints[0].y);
+      for (let i = 1; i < drawPoints.length; i++) {
+        ctx.lineTo(drawPoints[i].x, drawPoints[i].y);
+      }
+      ctx.strokeStyle = evalData && evalData.valid ? '#4f46e5' : '#0f172a';
+      ctx.lineWidth = 5;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.stroke();
+
+      // 시작점 작은 점 표시
+      ctx.beginPath();
+      ctx.arc(drawPoints[0].x, drawPoints[0].y, 5, 0, Math.PI * 2);
+      ctx.fillStyle = '#4f46e5';
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // 원의 완성도 채점 (0~100 정수)
+    function evaluateCircle() {
+      if (drawPoints.length < 15) {
+        lastEvaluation = { valid: false };
+        circleMessage.textContent = '조금 더 크게 원을 그려주세요';
+        circleSubMessage.textContent = '선이 너무 짧아 채점할 수 없어요.';
+        renderCircleCanvas(null);
+        return;
+      }
+
+      // 총 경로 길이 계산
+      let totalLength = 0;
+      for (let i = 1; i < drawPoints.length; i++) {
+        totalLength += Math.hypot(
+          drawPoints[i].x - drawPoints[i - 1].x,
+          drawPoints[i].y - drawPoints[i - 1].y
+        );
+      }
+
+      // 중심점(무게중심) 계산
+      let sumX = 0, sumY = 0;
+      for (const p of drawPoints) {
+        sumX += p.x;
+        sumY += p.y;
+      }
+      const cx = sumX / drawPoints.length;
+      const cy = sumY / drawPoints.length;
+
+      // 평균 반지름 계산
+      let sumR = 0;
+      const radii = drawPoints.map(p => {
+        const r = Math.hypot(p.x - cx, p.y - cy);
+        sumR += r;
+        return r;
+      });
+      const avgR = sumR / drawPoints.length;
+
+      // 너무 작은 원 방지 (최소 반지름 30px 이상, 둘레 길이 대비 체크)
+      if (avgR < 30 || totalLength < 160) {
+        lastEvaluation = { valid: false };
+        circleMessage.textContent = '조금 더 크게 원을 그려주세요';
+        circleSubMessage.textContent = '캔버스 가운데에 큼직하게 그려보세요.';
+        renderCircleCanvas(null);
+        return;
+      }
+
+      // 반지름 편차(표준편차 / 평균반지름) 계산
+      let sqDiffSum = 0;
+      for (const r of radii) {
+        sqDiffSum += Math.pow(r - avgR, 2);
+      }
+      const stdDev = Math.sqrt(sqDiffSum / radii.length);
+      const roundnessError = stdDev / avgR; // 0에 가까울수록 완벽한 원
+
+      // 닫힘 정도 계산 (시작점과 끝점의 거리 / 평균반지름)
+      const startPt = drawPoints[0];
+      const endPt = drawPoints[drawPoints.length - 1];
+      const gap = Math.hypot(endPt.x - startPt.x, endPt.y - startPt.y);
+      const gapRatio = gap / avgR;
+
+      // 한 바퀴를 제대로 돌았는지 체크 (대략적인 각도 커버리지)
+      const expectedPerimeter = 2 * Math.PI * avgR;
+      const arcRatio = Math.min(totalLength / expectedPerimeter, 1.5);
+      let arcPenalty = 0;
+      if (arcRatio < 0.78) {
+        arcPenalty = (0.78 - arcRatio) * 80;
+      } else if (arcRatio > 1.25) {
+        arcPenalty = (arcRatio - 1.25) * 40;
+      }
+
+      // 종합 점수 계산 (정수 0~100점)
+      const rawScore = 100 - (roundnessError * 210) - (gapRatio * 28) - arcPenalty;
+      const score = Math.max(0, Math.min(100, Math.round(rawScore)));
+
+      lastEvaluation = { valid: true, cx, cy, avgR, score };
+      records.circle = score;
+      updateSummary();
+
+      circleScoreEl.textContent = score;
+      circleScoreBadge.classList.remove('hidden');
+
+      if (score >= 90) {
+        circleMessage.textContent = '와! 거의 완벽한 원이에요! 🏆';
+      } else if (score >= 75) {
+        circleMessage.textContent = '아주 깔끔한 원이에요! 👏';
+      } else if (score >= 55) {
+        circleMessage.textContent = '좋은 시도예요! 다시 도전해볼까요?';
+      } else {
+        circleMessage.textContent = '조금 찌그러졌어요. 한 번 더 그려보세요!';
+      }
+      circleSubMessage.textContent = '초록 점선이 이상적인 기준 원입니다.';
+
+      renderCircleCanvas(lastEvaluation);
+    }
+
+    function resetCircle() {
+      drawPoints = [];
+      lastEvaluation = null;
+      isDrawing = false;
+
+      const rect = canvasWrapper.getBoundingClientRect();
+      ctx.clearRect(0, 0, rect.width, rect.height);
+
+      circleGuideText.classList.remove('hidden');
+      circleScoreBadge.classList.add('hidden');
+      circleMessage.textContent = '아래 네모 안에 원을 한 번에 그리세요!';
+      circleSubMessage.textContent = '손가락을 떼지 않고 크게 그릴수록 정확해요.';
+    }
+
+    // 터치 & 마우스 이벤트 등록
+    circleCanvas.addEventListener('touchstart', startDraw, { passive: false });
+    circleCanvas.addEventListener('touchmove', moveDraw, { passive: false });
+    circleCanvas.addEventListener('touchend', endDraw, { passive: false });
+    circleCanvas.addEventListener('touchcancel', endDraw, { passive: false });
+
+    circleCanvas.addEventListener('mousedown', startDraw);
+    window.addEventListener('mousemove', moveDraw);
+    window.addEventListener('mouseup', endDraw);
+
+    // =========================================================
+    // 3. 10초 터치 횟수 테스트 로직
+    // 상태: 'idle' -> 'running' -> 'finished' (1.5초 쿨다운 보호)
+    // =========================================================
+    const clickPad = document.getElementById('clickPad');
+    const clickPadIcon = document.getElementById('clickPadIcon');
+    const clickPadTitle = document.getElementById('clickPadTitle');
+    const clickPadSub = document.getElementById('clickPadSub');
+    const clickFinalBox = document.getElementById('clickFinalBox');
+    const clickFinalScore = document.getElementById('clickFinalScore');
+    const clickTimeLeftEl = document.getElementById('clickTimeLeft');
+    const clickCountEl = document.getElementById('clickCount');
+    const clickRetryBtn = document.getElementById('clickRetryBtn');
+
+    let clickState = 'idle';
+    let clickCount = 0;
+    let clickEndTime = 0;
+    let clickInterval = null;
+    let cooldownTimeout = null;
+    let isCooldown = false;
+
+    // 시각적 물결 효과 생성
+    function spawnRipple(e) {
+      const rect = clickPad.getBoundingClientRect();
+      let clientX = rect.left + rect.width / 2;
+      let clientY = rect.top + rect.height / 2;
+
+      if (e.touches && e.touches.length > 0) {
+        clientX = e.touches[0].clientX;
+        clientY = e.touches[0].clientY;
+      } else if (e.clientX !== undefined) {
+        clientX = e.clientX;
+        clientY = e.clientY;
+      }
+
+      const ripple = document.createElement('span');
+      ripple.className = 'ripple';
+      ripple.style.left = `${clientX - rect.left}px`;
+      ripple.style.top = `${clientY - rect.top}px`;
+      clickPad.appendChild(ripple);
+      setTimeout(() => ripple.remove(), 460);
+
+      // 가벼운 스케일 피드백
+      clickPad.style.transform = 'scale(0.97)';
+      setTimeout(() => {
+        clickPad.style.transform = 'scale(1)';
+      }, 60);
+    }
+
+    function startClickTimer() {
+      clickState = 'running';
+      clickCount = 1;
+      clickCountEl.textContent = clickCount;
+      clickEndTime = performance.now() + 10000;
+
+      clickPadIcon.textContent = '🔥';
+      clickPadTitle.textContent = '계속 터치하세요!';
+      clickPadSub.textContent = '10초 동안 최대한 많이!';
+      clickFinalBox.classList.add('hidden');
+      clickPad.classList.remove('bg-slate-800');
+      clickPad.classList.add('bg-emerald-500');
+
+      clearInterval(clickInterval);
+      clickInterval = setInterval(() => {
+        const remainingMs = clickEndTime - performance.now();
+        if (remainingMs <= 0) {
+          finishClickTest();
+        } else {
+          // 소수점 없이 올림 정수(10 -> 1초)로 깔끔하게 카운트다운 표시
+          clickTimeLeftEl.textContent = Math.ceil(remainingMs / 1000);
+        }
+      }, 50);
+    }
+
+    function finishClickTest() {
+      clearInterval(clickInterval);
+      clickState = 'finished';
+      clickTimeLeftEl.textContent = '0';
+
+      records.click = clickCount;
+      updateSummary();
+
+      clickPad.classList.remove('bg-emerald-500');
+      clickPad.classList.add('bg-slate-800');
+      clickPadIcon.textContent = '🏁';
+      clickPadTitle.textContent = '시간 종료!';
+      clickPadSub.textContent = '아래 숫자를 노션 표에 기록하세요.';
+      clickFinalScore.textContent = clickCount;
+      clickFinalBox.classList.remove('hidden');
+
+      // 1.5초간 실수로 다시 시작되지 않게 보호
+      isCooldown = true;
+      clickRetryBtn.disabled = true;
+      clearTimeout(cooldownTimeout);
+      cooldownTimeout = setTimeout(() => {
+        isCooldown = false;
+        clickRetryBtn.disabled = false;
+      }, 1500);
+    }
+
+    function handleClickPadDown(e) {
+      if (e.cancelable) e.preventDefault();
+
+      // 멀티터치 편법 방지: 두 손가락 이상으로 동시에 누르면 무시
+      if (e.touches && e.touches.length > 1) return;
+
+      if (clickState === 'idle') {
+        spawnRipple(e);
+        startClickTimer();
+      } else if (clickState === 'running') {
+        clickCount += 1;
+        clickCountEl.textContent = clickCount;
+        spawnRipple(e);
+      } else if (clickState === 'finished') {
+        // 종료 후에는 쿨다운이 끝나고 다시하기 버튼으로 재시작 유도
+        return;
+      }
+    }
+
+    function resetClickTest() {
+      if (isCooldown) return;
+      clearInterval(clickInterval);
+      clearTimeout(cooldownTimeout);
+
+      clickState = 'idle';
+      clickCount = 0;
+      clickCountEl.textContent = '0';
+      clickTimeLeftEl.textContent = '10';
+
+      clickPad.classList.remove('bg-slate-800');
+      clickPad.classList.add('bg-emerald-500');
+      clickPadIcon.textContent = '👆';
+      clickPadTitle.textContent = '터치하면 시작!';
+      clickPadSub.textContent = '한 손가락으로 10초 동안 최대한 많이 누르세요.';
+      clickFinalBox.classList.add('hidden');
+      clickRetryBtn.disabled = false;
+    }
+
+    // pointerdown 대신 터치/마우스 분리해 멀티터치 차단 강화
+    clickPad.addEventListener('touchstart', handleClickPadDown, { passive: false });
+    clickPad.addEventListener('mousedown', (e) => {
+      // 모바일 터치 직후 발생하는 합성 mousedown 방지
+      if (e.sourceCapabilities && e.sourceCapabilities.firesTouchEvents) return;
+      handleClickPadDown(e);
+    });
+
+    // 초기화
+    window.addEventListener('load', () => {
+      updateSummary();
+      resizeCircleCanvas();
+    });
+  </script>
+</body>
+</html>
